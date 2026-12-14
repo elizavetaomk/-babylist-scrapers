@@ -786,6 +786,14 @@ def main():
             updated += cur.rowcount
         print(f"Обновлено товаров с новой/подтверждённой группой: {updated}")
 
+    cur.execute(
+        "UPDATE products SET product_group_key = NULL "
+        "WHERE product_group_key IS NOT NULL AND external_id = ANY(%s)",
+        (sorted(NEVER_MATCH_IDS),),
+    )
+    if cur.rowcount:
+        print(f"Сброшено групп у исключённых вручную: {cur.rowcount}")
+
     # also clear group keys on any now out-of-stock/unbranded rows that
     # might still carry a stale value from a previous run
     cur.execute(
