@@ -1,0 +1,30 @@
+name: Match Products
+
+on:
+  workflow_dispatch:
+
+jobs:
+  match_products:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - run: pip install psycopg2-binary
+      - env:
+          DB_URL: ${{ secrets.DB_URL }}
+        run: python match_products.py
+
+  backfill_descriptions:
+    needs: [match_products]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - run: pip install psycopg2-binary
+      - env:
+          DB_URL: ${{ secrets.DB_URL }}
+        run: python backfill_descriptions.py

@@ -1,0 +1,60 @@
+name: Scrapers
+
+# One job per GROUP of stores, not per store: Actions bills each job rounded
+# up to a whole minute, and 66 one-store jobs (most ~20-30 s) wasted ~60 min a
+# night (2026-12-10: monthly 2,000-min limit nearly gone by the 10th).
+# run_group.py runs the group's scrapers one by one; one failing never stops
+# the others, and the job still goes red at the end if any failed.
+on:
+  schedule:
+    - cron: '0 21 * * *'
+  workflow_dispatch:
+    inputs:
+      only:
+        description: 'Comma-separated scraper names to run (see run_group.py); empty = all'
+        default: ''
+
+env:
+  ONLY: ${{ inputs.only }}
+
+jobs:
+  stores:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [uk, us]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - run: pip install requests psycopg2-binary anthropic pillow curl_cffi
+      - env:
+          DB_URL: ${{ secrets.DB_URL }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          AWIN_API_KEY: ${{ secrets.AWIN_API_KEY }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: python run_group.py ${{ matrix.group }} ${{ env.ONLY && format('--only {0}', env.ONLY) || '' }}
+
+  post:
+    needs: [stores]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - run: pip install requests psycopg2-binary
+      - env:
+          DB_URL: ${{ secrets.DB_URL }}
+        run: python run_group.py post ${{ env.ONLY && format('--only {0}', env.ONLY) || '' }}
+      - if: ${{ always() && !env.ONLY }}
+        env:
+          DB_URL: ${{ secrets.DB_URL }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python check_scraper_health.py

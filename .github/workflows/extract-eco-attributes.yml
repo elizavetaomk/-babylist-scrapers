@@ -1,0 +1,17 @@
+name: Extract Eco Attributes
+
+on:
+  workflow_dispatch:
+
+jobs:
+  extract_eco_attributes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - run: pip install psycopg2-binary
+      - env:
+          DB_URL: ${{ secrets.DB_URL }}
+        run: python extract_eco_attributes.py
