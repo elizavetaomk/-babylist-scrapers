@@ -562,6 +562,47 @@ def enrich_pushchair_age(products, max_workers=10):
     print(f"Age/Weight найдены для {found} из {len(targets)} колясок")
 
 
+# Add-on options sold inside one listing at different prices ("No Base" /
+# "With Base", "No Mattress" / "Pocket Sprung Mattress"). Kept as one product,
+# the listing compared the cheapest option against other stores but took its
+# RRP from the dearer bundle, and the bundle itself was never comparable.
+# Each priced option now becomes its own product. The cheapest keeps the
+# original title and external_id, so it still matches other stores' standalone
+# listings and existing links/favourites keep working. Only single-option
+# listings are split; colour x base grids stay one product.
+ADDON_OPTION_RE = re.compile(r"\b(base|mattress)\b", re.I)
+
+
+def slugify(text):
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+
+
+def split_addon_variants(p):
+    variants = p.get("variants", [])
+    options = p.get("options", [])
+    if len(variants) < 2 or len(options) != 1 or not ADDON_OPTION_RE.search(options[0].get("name", "")):
+        return [p]
+    if len({v.get("price") for v in variants}) < 2:
+        return [p]
+    pool = [v for v in variants if v.get("available")] or variants
+    cheapest = min(pool, key=lambda v: float(v.get("price") or 1e9))
+    out = []
+    for v in variants:
+        q = dict(p)
+        q["variants"] = [v]
+        q["_variant_id"] = v.get("id")
+        if v is cheapest:
+            q["_id_suffix"] = ""
+        else:
+            q["title"] = f"{p.get('title', '')} - {v.get('title', '')}"
+            q["_id_suffix"] = "--" + slugify(v.get("title", ""))
+        img = (v.get("featured_image") or {}).get("src")
+        if img:
+            q["images"] = [{"src": img}] + [i for i in p.get("images", []) if i.get("src") != img]
+        out.append(q)
+    return out
+
+
 def process_product(p):
     product_type = p.get("product_type", "")
 
@@ -684,12 +725,12 @@ def process_product(p):
     material = extract_material(f"{title} {description}")
 
     return {
-        "external_id":    f"naturalbabyshower-{handle}",
+        "external_id":    f"naturalbabyshower-{handle}{p.get('_id_suffix', '')}",
         "name":           title[:250],
         "brand":          vendor[:100],
         "source_store":   SOURCE_STORE,
         "image_url":      image_url,
-        "product_url":    f"{STORE_URL}/products/{handle}",
+        "product_url":    f"{STORE_URL}/products/{handle}" + (f"?variant={p['_variant_id']}" if p.get("_variant_id") else ""),
         "category_url":   f"{STORE_URL}/collections/all",
         "last_seen_at":   datetime.now(timezone.utc).strftime("%Y-%m-%d"),
         "category":       category,
@@ -808,12 +849,13 @@ def main():
 
     products = []
     skipped = 0
-    for p in raw_products:
-        processed = process_product(p)
-        if processed:
-            products.append(processed)
-        else:
-            skipped += 1
+    for raw in raw_products:
+        for p in split_addon_variants(raw):
+            processed = process_product(p)
+            if processed:
+                products.append(processed)
+            else:
+                skipped += 1
 
     print(f"После фильтрации: {len(products)} товаров (пропущено: {skipped})")
 

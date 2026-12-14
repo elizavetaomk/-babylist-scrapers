@@ -305,6 +305,18 @@ SILVER_CROSS_MODEL_RE = re.compile(
 )
 
 
+# Listings kept out of "Compare prices" by hand: same normalized name as
+# another store, but the price gap suggests a different version/kit and we
+# couldn't confirm it is the same item (2026-12-14 audit). Remove an id once
+# it is verified as the same product.
+NEVER_MATCH_IDS = {
+    "amazonsellers-5400_B0GS5L3HZK",  # Jovikids Rober+ £89 vs JoyBuy £159.99
+    "amazonsellers-5400_B0GQLKVGQM",  # Jovikids Ranger TT £99 vs JoyBuy £159.99
+    "9850345488670",                  # ANB Baby UPPAbaby Aria V2 $449.99 vs $399.99 elsewhere
+    "pramworld-123200",               # Pramworld Vardo Carrycot Noir £49 vs £119.40 (ex-display?)
+}
+
+
 def normalize(brand, name, colour=None, market=None):
     # Some scrapers (Pramworld, 299 live listings as of 2026-09-25) don't
     # decode HTML entities out of the raw page text, so "&amp;" reaches this
@@ -663,7 +675,9 @@ def main():
 
     cur.execute(
         "SELECT id, brand, name, source_store, market, subtitle FROM products "
-        "WHERE brand IS NOT NULL AND brand != '' AND in_stock = true"
+        "WHERE brand IS NOT NULL AND brand != '' AND in_stock = true "
+        "AND external_id <> ALL(%s)",
+        (sorted(NEVER_MATCH_IDS),),
     )
     rows = cur.fetchall()
     print(f"Товаров с брендом и в наличии: {len(rows)}")
