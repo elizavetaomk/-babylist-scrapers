@@ -662,6 +662,23 @@ def extract_material(text):
 
 
 
+# Standalone carrycot / Moses basket stands are accessories, not products
+# worth comparing (user, 2026-12-15: "такие товары нам не нужны" about a
+# Noordi Carrycot Stand filed under Pushchairs > Carrycots). Sets that
+# include the basket/carrycot ("Moses Basket & Stand", "... with Rocking
+# Stand", "Stand Set/Bundle") are real products and stay.
+STAND_ONLY_RE = re.compile(r"\b(?:carry\s*cot|bassinet|moses(?:\s+basket)?)\s+stand\b|\bmistand\b", re.IGNORECASE)
+STAND_COMBO_RE = re.compile(
+    r"\b(?:basket|carry\s*cot|bassinet|crib)\s*(?:&|\+|and)\s*(?:\w+\s+)?stand\b"
+    r"|\bstand\s+(?:set|bundle)\b|\bwith\s+(?:a\s+|rocking\s+|folding\s+)?stand\b",
+    re.IGNORECASE,
+)
+
+
+def is_stand_only(title):
+    return bool(STAND_ONLY_RE.search(title or "")) and not STAND_COMBO_RE.search(title or "")
+
+
 def process_product(p):
     product_type = p.get("product_type", "")
 
@@ -671,6 +688,8 @@ def process_product(p):
     category, subcategory = PRODUCT_TYPE_MAP[product_type]
 
     title = p.get("title", "")
+    if is_stand_only(title):
+        return None
     if category in ("Pushchairs", "Car Seats") and COMPONENT_NAME_RE.search(title):
         return None
 

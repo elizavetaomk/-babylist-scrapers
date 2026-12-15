@@ -695,6 +695,23 @@ def get_product_urls():
     return sorted(set(u.strip() for u in urls if "/p/" in u))
 
 
+# Standalone carrycot / Moses basket stands are accessories, not products
+# worth comparing (user, 2026-12-15: "такие товары нам не нужны" about a
+# Noordi Carrycot Stand filed under Pushchairs > Carrycots). Sets that
+# include the basket/carrycot ("Moses Basket & Stand", "... with Rocking
+# Stand", "Stand Set/Bundle") are real products and stay.
+STAND_ONLY_RE = re.compile(r"\b(?:carry\s*cot|bassinet|moses(?:\s+basket)?)\s+stand\b|\bmistand\b", re.IGNORECASE)
+STAND_COMBO_RE = re.compile(
+    r"\b(?:basket|carry\s*cot|bassinet|crib)\s*(?:&|\+|and)\s*(?:\w+\s+)?stand\b"
+    r"|\bstand\s+(?:set|bundle)\b|\bwith\s+(?:a\s+|rocking\s+|folding\s+)?stand\b",
+    re.IGNORECASE,
+)
+
+
+def is_stand_only(title):
+    return bool(STAND_ONLY_RE.search(title or "")) and not STAND_COMBO_RE.search(title or "")
+
+
 def fetch_product(url):
     try:
         r = requests.get(url, headers=HEADERS, timeout=20)
@@ -719,6 +736,8 @@ def fetch_product(url):
             return None
 
         name = (schema.get("name") or "")[:250]
+        if is_stand_only(name):
+            return None
         description = (schema.get("description") or "").strip()
 
         images = schema.get("image", [])
