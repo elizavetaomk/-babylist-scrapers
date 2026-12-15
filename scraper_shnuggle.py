@@ -297,7 +297,7 @@ def split_pack_variants(p):
 # Noordi Carrycot Stand filed under Pushchairs > Carrycots). Sets that
 # include the basket/carrycot ("Moses Basket & Stand", "... with Rocking
 # Stand", "Stand Set/Bundle") are real products and stay.
-STAND_ONLY_RE = re.compile(r"\b(?:carry\s*cot|bassinet|moses(?:\s+basket)?)\s+stand\b|\bmistand\b", re.IGNORECASE)
+STAND_ONLY_RE = re.compile(r"\b(?:carry\s*cot|bassinet|moses(?:\s+basket)?)\s+(?:rocking\s+|folding\s+)?stand\b|\bmistand\b|\bcar\s*seat\s+stand\b", re.IGNORECASE)
 STAND_COMBO_RE = re.compile(
     r"\b(?:basket|carry\s*cot|bassinet|crib)\s*(?:&|\+|and)\s*(?:\w+\s+)?stand\b"
     r"|\bstand\s+(?:set|bundle)\b|\bwith\s+(?:a\s+|rocking\s+|folding\s+)?stand\b",
