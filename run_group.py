@@ -34,6 +34,7 @@ SCRAPERS = {
     "littlegreensheep": ("scraper_littlegreensheep.py", "uk", ["DB_URL"]),
     "pramworld":        ("scraper_pramworld.py", "uk", ["ANTHROPIC_API_KEY", "DB_URL"]),
     "nurserystore":     ("scraper_nurserystore.py", "uk", ["ANTHROPIC_API_KEY", "DB_URL"]),
+    "kiddieskingdom":   ("scraper_kiddieskingdom.py", "uk", ["DB_URL"]),
     "studiohop":        ("scraper_studiohop.py", "uk", ["ANTHROPIC_API_KEY", "DB_URL"]),
     "ettaloves":        ("scraper_ettaloves.py", "uk", ["ANTHROPIC_API_KEY", "DB_URL"]),
     "chicco":           ("scraper_chicco.py", "uk", ["DB_URL"]),
